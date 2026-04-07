@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: #ffffff;
+  color: #0b0b0b;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-feature-settings: "kern", "liga", "calt";
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-ink/90 active:scale-[0.98];
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full border border-ink/15 bg-white px-6 py-3 text-sm font-medium text-ink transition hover:border-ink/40 active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-medium text-ink/80 transition hover:text-ink;
+  }
+  .link-underline {
+    @apply underline decoration-ink/30 underline-offset-4 transition hover:decoration-ink;
+  }
+  .shell {
+    @apply mx-auto w-full max-w-shell px-6;
+  }
+  .section {
+    @apply py-20 sm:py-28;
+  }
+  .eyebrow {
+    @apply text-xs font-medium uppercase tracking-[0.18em] text-mist;
+  }
+  .h1 {
+    @apply text-5xl font-semibold leading-[1.05] tracking-tightest sm:text-6xl md:text-7xl;
+  }
+  .h2 {
+    @apply text-4xl font-semibold leading-[1.1] tracking-tightest sm:text-5xl;
+  }
+  .h3 {
+    @apply text-2xl font-semibold leading-tight tracking-tight;
+  }
+  .muted {
+    @apply text-mist;
+  }
+  .card {
+    @apply rounded-3xl bg-cloud p-8 transition;
+  }
+}
+
+/* Subtle fade-up on scroll */
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: fadeUp 0.6s ease-out forwards;
+}
+@keyframes fadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hide number input spinners */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
