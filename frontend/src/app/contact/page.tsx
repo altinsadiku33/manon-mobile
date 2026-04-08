@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import WhatsAppButton from "@/components/site/WhatsAppButton";
 import { SHOP_NAME, WHATSAPP_NUMBER } from "@/lib/config";
+
+export const metadata: Metadata = {
+  title: "Contact",
+  description: "Get in touch with Manon on WhatsApp. We reply within minutes.",
+};
 
 export default function ContactPage() {
   return (

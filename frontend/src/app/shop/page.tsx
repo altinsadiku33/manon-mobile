@@ -1,7 +1,13 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import ProductCard from "@/components/site/ProductCard";
 import { getProducts } from "@/lib/api";
 import type { Product } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "Shop",
+  description: "Browse the Manon collection of smartphones.",
+};
 
 export const dynamic = "force-dynamic";
 

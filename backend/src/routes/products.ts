@@ -17,21 +17,41 @@ const slugify = (input: string): string =>
 
 const conditionEnum = z.enum(["NEW", "REFURBISHED", "USED"]);
 
+// Only allow internal upload paths or https URLs from a small allowlist
+// (e.g. Unsplash for seed data). Prevents storing arbitrary or malicious
+// URLs in the product catalog.
+const ALLOWED_IMAGE_HOSTS = new Set(["images.unsplash.com"]);
+const imageUrlSchema = z
+  .string()
+  .min(1)
+  .max(500)
+  .refine((value) => {
+    if (value.startsWith("/uploads/")) {
+      return !value.includes("..") && !value.includes("\\");
+    }
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && ALLOWED_IMAGE_HOSTS.has(url.hostname);
+    } catch {
+      return false;
+    }
+  }, "Image URL must be an internal /uploads path or an allowlisted https host");
+
 const productCreateSchema = z.object({
-  name: z.string().min(1),
-  brand: z.string().min(1),
-  category: z.string().min(1),
+  name: z.string().min(1).max(140),
+  brand: z.string().min(1).max(60),
+  category: z.string().min(1).max(60),
   condition: conditionEnum.default("NEW"),
-  priceCents: z.number().int().nonnegative(),
-  description: z.string().min(1),
-  storage: z.string().optional().nullable(),
-  ram: z.string().optional().nullable(),
-  color: z.string().optional().nullable(),
-  screenSize: z.string().optional().nullable(),
-  battery: z.string().optional().nullable(),
-  stock: z.number().int().nonnegative().default(0),
+  priceCents: z.number().int().nonnegative().max(100_000_000),
+  description: z.string().min(1).max(4000),
+  storage: z.string().max(40).optional().nullable(),
+  ram: z.string().max(40).optional().nullable(),
+  color: z.string().max(40).optional().nullable(),
+  screenSize: z.string().max(40).optional().nullable(),
+  battery: z.string().max(40).optional().nullable(),
+  stock: z.number().int().nonnegative().max(1_000_000).default(0),
   featured: z.boolean().default(false),
-  images: z.array(z.string()).default([]),
+  images: z.array(imageUrlSchema).max(12).default([]),
 });
 
 const productUpdateSchema = productCreateSchema.partial();

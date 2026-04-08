@@ -45,6 +45,19 @@ export default function AdminOrdersPage() {
   };
 
   const downloadCsv = () => {
+    // Prevent CSV injection: prefix any cell that starts with a formula
+    // trigger character (= + - @ \t \r) so spreadsheet apps don't execute it.
+    const escapeCell = (cell: unknown): string => {
+      let value = String(cell ?? "");
+      if (/^[=+\-@\t\r]/.test(value)) {
+        value = `'${value}`;
+      }
+      if (value.includes(",") || value.includes('"') || value.includes("\n")) {
+        value = `"${value.replace(/"/g, '""')}"`;
+      }
+      return value;
+    };
+
     const rows = [
       [
         "Order ID",
@@ -71,20 +84,12 @@ export default function AdminOrdersPage() {
           .join(" | "),
       ]),
     ];
-    const csv = rows
-      .map((r) =>
-        r
-          .map((cell) => {
-            const value = String(cell ?? "");
-            return value.includes(",") || value.includes('"')
-              ? `"${value.replace(/"/g, '""')}"`
-              : value;
-          })
-          .join(",")
-      )
-      .join("\n");
+    const csv = rows.map((r) => r.map(escapeCell).join(",")).join("\r\n");
 
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    // Prepend UTF-8 BOM so Excel detects encoding correctly.
+    const blob = new Blob(["\ufeff", csv], {
+      type: "text/csv;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -119,6 +124,7 @@ export default function AdminOrdersPage() {
         <table className="w-full text-sm">
           <thead className="border-b border-hairline text-left text-xs uppercase tracking-wide text-mist">
             <tr>
+              <th className="w-10 px-3 py-4" aria-label="Expand" />
               <th className="px-5 py-4">Order</th>
               <th className="px-5 py-4">Customer</th>
               <th className="px-5 py-4">Total</th>
@@ -129,14 +135,14 @@ export default function AdminOrdersPage() {
           <tbody className="divide-y divide-hairline">
             {loading && (
               <tr>
-                <td colSpan={5} className="px-5 py-10 text-center text-mist">
+                <td colSpan={6} className="px-5 py-10 text-center text-mist">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && orders.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-10 text-center text-mist">
+                <td colSpan={6} className="px-5 py-10 text-center text-mist">
                   No orders yet.
                 </td>
               </tr>
@@ -145,10 +151,27 @@ export default function AdminOrdersPage() {
               const isOpen = expanded === o.id;
               return (
                 <Fragment key={o.id}>
-                  <tr
-                    className="cursor-pointer hover:bg-cloud/50"
-                    onClick={() => setExpanded(isOpen ? null : o.id)}
-                  >
+                  <tr className="hover:bg-cloud/50">
+                    <td className="px-3 py-4">
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(isOpen ? null : o.id)}
+                        aria-expanded={isOpen}
+                        aria-controls={`order-${o.id}-details`}
+                        aria-label={
+                          isOpen ? "Hide order details" : "Show order details"
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-hairline text-mist transition hover:border-ink hover:text-ink"
+                      >
+                        <span
+                          className={`inline-block transition-transform ${
+                            isOpen ? "rotate-90" : ""
+                          }`}
+                        >
+                          ›
+                        </span>
+                      </button>
+                    </td>
                     <td className="px-5 py-4">
                       <p className="font-mono text-xs text-mist">
                         {o.id.slice(0, 10)}…
@@ -167,11 +190,12 @@ export default function AdminOrdersPage() {
                     <td className="px-5 py-4">
                       <span className={statusBadge(o.status)}>{o.status}</span>
                     </td>
-                    <td
-                      className="px-5 py-4 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <td className="px-5 py-4 text-right">
+                      <label className="sr-only" htmlFor={`status-${o.id}`}>
+                        Order status
+                      </label>
                       <select
+                        id={`status-${o.id}`}
                         value={o.status}
                         onChange={(e) =>
                           updateStatus(o.id, e.target.value as OrderStatus)
@@ -187,8 +211,8 @@ export default function AdminOrdersPage() {
                     </td>
                   </tr>
                   {isOpen && (
-                    <tr className="bg-cloud/50">
-                      <td colSpan={5} className="px-5 py-5">
+                    <tr id={`order-${o.id}-details`} className="bg-cloud/50">
+                      <td colSpan={6} className="px-5 py-5">
                         <div className="grid gap-6 md:grid-cols-2">
                           <div>
                             <h3 className="text-xs uppercase tracking-wider text-mist">

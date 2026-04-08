@@ -3,28 +3,40 @@ import multer from "multer";
 import path from "path";
 import crypto from "crypto";
 import fs from "fs";
+import { config } from "../lib/config";
 import { requireAdmin } from "../middleware/requireAdmin";
 
 const router = Router();
 
-const uploadDir = path.join(__dirname, "../../uploads");
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+if (!fs.existsSync(config.uploadsDir)) {
+  fs.mkdirSync(config.uploadsDir, { recursive: true });
+}
+
+const ALLOWED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
+const ALLOWED_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 
 const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
+  destination: (_req, _file, cb) => cb(null, config.uploadsDir),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
+    const safeExt = ALLOWED_EXT.has(ext) ? ext : ".bin";
     const id = crypto.randomBytes(12).toString("hex");
-    cb(null, `${id}${ext}`);
+    cb(null, `${id}${safeExt}`);
   },
 });
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 10 },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
-      cb(new Error("Only image files are allowed"));
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!ALLOWED_MIME.has(file.mimetype) || !ALLOWED_EXT.has(ext)) {
+      cb(new Error("Only JPG, PNG, WEBP, or GIF images are allowed"));
       return;
     }
     cb(null, true);

@@ -27,6 +27,16 @@ async function request<T>(path: string, opts: FetchOptions = {}): Promise<T> {
     }
     const err = new Error(message) as Error & { status?: number };
     err.status = res.status;
+
+    // Auto-logout on expired / missing admin session when inside the admin UI.
+    if (
+      res.status === 401 &&
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin") &&
+      window.location.pathname !== "/admin/login"
+    ) {
+      window.location.replace("/admin/login");
+    }
     throw err;
   }
 

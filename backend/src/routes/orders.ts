@@ -31,22 +31,26 @@ router.post("/", async (req, res, next) => {
   try {
     const data = orderCreateSchema.parse(req.body);
 
+    // Collapse duplicate productIds into a single line to avoid double-decrement
+    const merged = new Map<string, number>();
+    for (const item of data.items) {
+      merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
+    }
+    const mergedItems = Array.from(merged, ([productId, quantity]) => ({
+      productId,
+      quantity,
+    }));
+
     const order = await prisma.$transaction(async (tx) => {
       const products = await tx.product.findMany({
-        where: { id: { in: data.items.map((i) => i.productId) } },
+        where: { id: { in: mergedItems.map((i) => i.productId) } },
       });
       const productById = new Map(products.map((p) => [p.id, p]));
 
       let total = 0;
-      const itemsData = data.items.map((item) => {
+      const itemsData = mergedItems.map((item) => {
         const product = productById.get(item.productId);
         if (!product) throw new HttpError(400, `Unknown product: ${item.productId}`);
-        if (product.stock < item.quantity) {
-          throw new HttpError(
-            400,
-            `Not enough stock for ${product.name} (only ${product.stock} left)`
-          );
-        }
         total += product.priceCents * item.quantity;
         return {
           productId: product.id,
@@ -56,12 +60,20 @@ router.post("/", async (req, res, next) => {
         };
       });
 
-      // Decrement stock
-      for (const item of data.items) {
-        await tx.product.update({
-          where: { id: item.productId },
+      // Atomically decrement stock with a guard against overselling.
+      // updateMany will affect 0 rows if stock < quantity, letting us detect races.
+      for (const item of mergedItems) {
+        const result = await tx.product.updateMany({
+          where: { id: item.productId, stock: { gte: item.quantity } },
           data: { stock: { decrement: item.quantity } },
         });
+        if (result.count === 0) {
+          const product = productById.get(item.productId);
+          throw new HttpError(
+            409,
+            `Not enough stock for ${product?.name ?? "product"}.`
+          );
+        }
       }
 
       return tx.order.create({

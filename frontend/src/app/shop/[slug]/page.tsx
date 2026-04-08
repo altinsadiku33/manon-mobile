@@ -1,12 +1,37 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import type { Metadata } from "next";
 import ProductGallery from "@/components/site/ProductGallery";
 import AddToCart from "@/components/site/AddToCart";
 import WhatsAppButton from "@/components/site/WhatsAppButton";
 import { getProductBySlug } from "@/lib/api";
+import { buildImageUrl } from "@/lib/config";
 import { formatEUR } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  try {
+    const product = await getProductBySlug(params.slug);
+    if (!product) return { title: "Product not found" };
+    const image = product.images[0]?.url;
+    return {
+      title: product.name,
+      description: product.description.slice(0, 160),
+      openGraph: {
+        title: product.name,
+        description: product.description.slice(0, 160),
+        images: image ? [buildImageUrl(image)] : undefined,
+      },
+    };
+  } catch {
+    return { title: "Product" };
+  }
+}
 
 export default async function ProductDetailPage({
   params,

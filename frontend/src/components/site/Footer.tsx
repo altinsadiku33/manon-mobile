@@ -80,6 +80,9 @@ export default function Footer() {
         <div className="shell flex flex-col items-start justify-between gap-2 py-6 text-xs text-mist sm:flex-row sm:items-center">
           <p>
             &copy; {new Date().getFullYear()} {SHOP_NAME}. All rights reserved.
+            <span className="mx-2 text-hairline">·</span>
+            Developed by{" "}
+            <span className="font-medium text-ink/80">A Solution LLC</span>
           </p>
           <Link href="/admin/login" className="hover:text-ink">
             Admin
